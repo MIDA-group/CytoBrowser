@@ -538,15 +538,23 @@ const htmlHelper = (function() {
         `);
     }
 
-    function _imageBrowserEntry(image) {
+    async function _imageBrowserEntry(image) {
+        const z=image.zLevels[Math.floor(image.zLevels.length / 2)];
+        const _imageDir = "http://cytobrowser.se.linux295.unoeuro-server.com/cervix/data/";
+        //const name=window.location.base+'/data/'+image.name+'_z'+z+'.dzi';
+        const name=_imageDir+image.name+'_z'+z+'.dzi';
+
+        console.log('Image',name);
+        const thumbnails = await dziUtils.getDziOverviewAndDetail(name);
+        
         let entry;
-        if (image.thumbnails && image.thumbnails.overview && image.thumbnails.detail) {
+        if (thumbnails && thumbnails.overview && thumbnails.detail) {
             entry = $(`
             <div class="col-3 d-flex">
                 <div class="card w-100">
-                    <img src="${image.thumbnails.overview}" class="card-img-top position-absolute"
+                    <img src="${thumbnails.overview}" class="card-img-top position-absolute"
                     style="height: 130px; object-fit: cover;">
-                    <img src="${image.thumbnails.detail}" class="card-img-top fade hide"
+                    <img src="${thumbnails.detail}" class="card-img-top fade hide"
                     style="z-index: 9000; pointer-events: none; height: 130px; object-fit: cover;">
                     <div class="card-body text-center" style="padding:0;" >
                         <a class="card-link stretched-link" href="?image=${image.name}">
@@ -585,12 +593,15 @@ const htmlHelper = (function() {
         return entry;
     }
 
-    function _imageBrowserRow(images) {
+    async function _imageBrowserRow(images) {
         const row = $(`
             <div class="row mb-4">
             </div>
         `);
-        images.forEach(image => row.append(_imageBrowserEntry(image)));
+        const entries = await Promise.all(
+            images.map(image => _imageBrowserEntry(image))
+        );
+        entries.forEach(entry => row.append(entry));
         return row;
     }
 
@@ -711,14 +722,14 @@ const htmlHelper = (function() {
      * images.
      * @param {Array<Object>} images The images that should be browsable.
      */
-    function buildImageBrowser(container, images) {
+    async function buildImageBrowser(container, images) {
         if (images.length > 0) {
             let rowNumber = 0;
             while (rowNumber * 4 < images.length) {
                 const start = rowNumber * 4;
                 const end = start + 4;
                 const rowContent = images.slice(start, end);
-                const row = _imageBrowserRow(rowContent);
+                const row = await _imageBrowserRow(rowContent);
                 container.append(row);
                 rowNumber++;
             }
