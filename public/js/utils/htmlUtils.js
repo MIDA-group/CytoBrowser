@@ -3,7 +3,7 @@
  *
  * @namespace htmlUtils
  */
- const htmlUtils = (function() {
+const htmlUtils = (function() {
     "use strict";
 
     /** HTML Encode Before Inserting Untrusted Data into HTML Element Content */
