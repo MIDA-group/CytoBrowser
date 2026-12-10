@@ -538,9 +538,9 @@ const htmlHelper = (function() {
         `);
     }
 
-    async function _imageBrowserEntry(image,baseUrl) {
+    async function _imageBrowserEntry(image) {
         const z=image.zLevels[Math.floor(image.zLevels.length / 2)];
-        const name=baseUrl+image.name+'_z'+z+'.dzi';
+        const name=image.base+'/'+image.name+'_z'+z+'.dzi';
 
         console.log('Image',name);
         const thumbnails = await dziUtils.getDziOverviewAndDetail(name);
@@ -591,13 +591,13 @@ const htmlHelper = (function() {
         return entry;
     }
 
-    async function _imageBrowserRow(images,baseUrl) {
+    async function _imageBrowserRow(images) {
         const row = $(`
             <div class="row mb-4">
             </div>
         `);
         const entries = await Promise.all(
-            images.map(image => _imageBrowserEntry(image,baseUrl))
+            images.map(image => _imageBrowserEntry(image))
         );
         entries.forEach(entry => row.append(entry));
         return row;
@@ -719,16 +719,15 @@ const htmlHelper = (function() {
      * @param {Object} container The selection that should contain the
      * images.
      * @param {Array<Object>} images The images that should be browsable.
-     * @param {String} baseUrl Directory or URL where dzi files are found
      */
-    async function buildImageBrowser(container, images, baseUrl) {
+    async function buildImageBrowser(container, images) {
         if (images.length > 0) {
             let rowNumber = 0;
             while (rowNumber * 4 < images.length) {
                 const start = rowNumber * 4;
                 const end = start + 4;
                 const rowContent = images.slice(start, end);
-                const row = await _imageBrowserRow(rowContent,baseUrl);
+                const row = await _imageBrowserRow(rowContent);
                 container.append(row);
                 rowNumber++;
             }
