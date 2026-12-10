@@ -540,9 +540,10 @@ const htmlHelper = (function() {
 
     async function _imageBrowserEntry(image) {
         const z=image.zLevels[Math.floor(image.zLevels.length / 2)];
-        const _imageDir = "http://cytobrowser.se.linux295.unoeuro-server.com/cervix/data/";
+        const _imageDir = "data/";
+        //const _imageDir = "http://cytobrowser.se.linux295.unoeuro-server.com/cervix/data/";
         //const name=window.location.base+'/data/'+image.name+'_z'+z+'.dzi';
-        const name=_imageDir+image.name+'_z'+z+'.dzi';
+        const name=image.name+'_z'+z+'.dzi';
 
         console.log('Image',name);
         const thumbnails = await dziUtils.getDziOverviewAndDetail(name);

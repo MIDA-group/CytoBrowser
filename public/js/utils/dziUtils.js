@@ -12,9 +12,9 @@ const dziUtils = (function() {
      * @returns {string,string} overview, detail; URLs for overview and detail images
      */
     async function getDziOverviewAndDetail(dziUrl) {
-        console.log('namn: ',dziUrl);
         const detailLevel = 4; //16x higher resolution of 'detail' than 'overview'
         
+        console.log('Fetching: ',dziUrl);
         const xmlText = await fetch(dziUrl)
             .then(r => r.text())
             .catch(err => {
@@ -38,7 +38,13 @@ const dziUtils = (function() {
         const highLevel = Math.min( lowLevel + detailLevel, maxLevel );
 
         // image.dzi -> image_files
-        const base = dziUrl.replace(/\.dzi$/i, "_files");
+        let base = dziUrl.replace(/\.dzi$/i, "_files");
+
+        // if TileBaseUrl given
+        const tileBaseUrl = imageNode.getAttribute("TileBaseUrl");
+        if (tileBaseUrl) {
+            base = tileBaseUrl.replace(/\/+$/, "") + "/" + base.split("/").pop(); 
+        }
 
         // low-resolution overview tile
         const overview = `${base}/${lowLevel}/0_0.${format}`;
