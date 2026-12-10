@@ -6,7 +6,7 @@
 const tmapp = (function() {
     "use strict";
 
-    const _imageDir = "http://cytobrowser.se.linux295.unoeuro-server.com/cervix/data/";
+    const _baseUrl = "data/"; //relative or absolute 
     const _optionsOSD = {
         id: "ISS_viewer", //cybr_viewer
         crossOriginPolicy: "Anonymous", //allow image loading from other sites
@@ -119,7 +119,7 @@ const tmapp = (function() {
         _sortMode = m;
         _sortImages(_images)
         tmappUI.clearImageBrowser();
-        tmappUI.updateImageBrowser(_images);
+        tmappUI.updateImageBrowser(_images,_baseUrl);
     }
     function _sortImages(images) {
         if (_sortMode) {
@@ -310,7 +310,7 @@ const tmapp = (function() {
         const imageName = image.name;
         const zLevels = image.zLevels;
         const imageStack = zLevels.map(zLevel => {
-            return `${_imageDir}${imageName}_z${zLevel}.dzi`;
+            return `${_baseUrl}${imageName}_z${zLevel}.dzi`;
         });
         return imageStack;
     }
@@ -777,7 +777,7 @@ function _fetchImages(callback) {
             const images = response.images || [];
             _sortImages(images);
 
-            tmappUI.updateImageBrowser(images);
+            tmappUI.updateImageBrowser(images,_baseUrl);
             _images = images;
 
             // Go to the initial image and/or join the collab
@@ -1223,7 +1223,7 @@ function _fetchImages(callback) {
 
             _images = images;
             tmappUI.clearImageBrowser();
-            tmappUI.updateImageBrowser(images);
+            tmappUI.updateImageBrowser(images,_baseUrl);
 
             if (missingDataDir) tmappUI.displayImageError("missingdatadir");
             else if (images.length === 0) tmappUI.displayImageError("noavailableimages");

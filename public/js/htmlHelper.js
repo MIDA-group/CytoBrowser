@@ -538,12 +538,9 @@ const htmlHelper = (function() {
         `);
     }
 
-    async function _imageBrowserEntry(image) {
+    async function _imageBrowserEntry(image,baseUrl) {
         const z=image.zLevels[Math.floor(image.zLevels.length / 2)];
-        const _imageDir = "data/";
-        //const _imageDir = "http://cytobrowser.se.linux295.unoeuro-server.com/cervix/data/";
-        //const name=window.location.base+'/data/'+image.name+'_z'+z+'.dzi';
-        const name=image.name+'_z'+z+'.dzi';
+        const name=baseUrl+image.name+'_z'+z+'.dzi';
 
         console.log('Image',name);
         const thumbnails = await dziUtils.getDziOverviewAndDetail(name);
@@ -594,13 +591,13 @@ const htmlHelper = (function() {
         return entry;
     }
 
-    async function _imageBrowserRow(images) {
+    async function _imageBrowserRow(images,baseUrl) {
         const row = $(`
             <div class="row mb-4">
             </div>
         `);
         const entries = await Promise.all(
-            images.map(image => _imageBrowserEntry(image))
+            images.map(image => _imageBrowserEntry(image,baseUrl))
         );
         entries.forEach(entry => row.append(entry));
         return row;
@@ -722,15 +719,16 @@ const htmlHelper = (function() {
      * @param {Object} container The selection that should contain the
      * images.
      * @param {Array<Object>} images The images that should be browsable.
+     * @param {String} baseUrl Directory or URL where dzi files are found
      */
-    async function buildImageBrowser(container, images) {
+    async function buildImageBrowser(container, images, baseUrl) {
         if (images.length > 0) {
             let rowNumber = 0;
             while (rowNumber * 4 < images.length) {
                 const start = rowNumber * 4;
                 const end = start + 4;
                 const rowContent = images.slice(start, end);
-                const row = await _imageBrowserRow(rowContent);
+                const row = await _imageBrowserRow(rowContent,baseUrl);
                 container.append(row);
                 rowNumber++;
             }
