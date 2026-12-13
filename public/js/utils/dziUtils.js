@@ -14,7 +14,7 @@ const dziUtils = (function() {
     async function getDziOverviewAndDetail(dziUrl) {
         const detailLevel = 4; //16x higher resolution of 'detail' than 'overview'
         
-        console.log('Fetching: ',dziUrl);
+        //console.log('Fetching:',dziUrl);
         const xmlText = await fetch(dziUrl)
             .then(r => r.text())
             .catch(err => {

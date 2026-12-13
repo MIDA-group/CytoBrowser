@@ -17,7 +17,7 @@ const imageBrowser = (function() {
         const z=image.zLevels[Math.floor(image.zLevels.length / 2)];
         const name=image.base+'/'+image.name+'_z'+z+'.dzi';
 
-        console.log('Image',name);
+        console.log('Image:',name);
         const thumbnails = await dziUtils.getDziOverviewAndDetail(name);
         
         let entry;

@@ -598,19 +598,22 @@ const tmapp = (function() {
         });
 
         viewer.addHandler('tile-loaded', function (event) {
-            const url = event.tile.getUrl();
+            const url = new URL(event.tile.getUrl(), window.location.origin).href;
             const entries = performance.getEntriesByName(url, "resource"); 
             const entry = entries[entries.length - 1]; //Just pick the last entry
             if (!entry) {
                 console.warn("Lacking performance entry for:",url); //Should generally not happen (sign of full buffer)
                 return;
             }
-            console.log({
-            //    url: url,
-            // network: entry.responseEnd - entry.requestStart,
-            //    ttfb: entry.responseStart - entry.requestStart, //TimeToFirstByte
-                total: entry.transferSize > 0? entry.duration: "cached"
-            });
+            // console.log({
+            //     url: url,
+            //  network: entry.responseEnd - entry.requestStart,
+            //     ttfb: entry.responseStart - entry.requestStart, //TimeToFirstByte
+            //     total: entry.transferSize > 0? entry.duration: "cached"
+            // });
+            if ($("#fps_switch").prop("checked")) {
+                console.log(`Tile load (ms): ${entry.transferSize > 0? entry.duration.toFixed(1): "cached"}`);
+            }
         });
 
         // A tile failed to load
