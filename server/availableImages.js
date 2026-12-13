@@ -103,11 +103,13 @@ function checkForDataUpdates() {
             return;
         }
 
-        const updateTime = stats.ctime.getTime();
+        const updateTime = stats.ctime.getTime(); //Does not detect changes inside files, or subdirectories
         if (updateTime !== lastUpdate || lastUpdateFailed) {
-            updateImages();
+            console.log('updateImages triggered (last,curr)',lastUpdate,updateTime);
+
             lastUpdate = updateTime;
             lastUpdateFailed = false;
+            updateImages();
         }
     })
 }
@@ -116,7 +118,7 @@ function checkForDataUpdates() {
  * Get the currently available images from the /data directory on the
  * server.
  * @returns {Array} An array of image information, each entry including
- * an image name, an array of z levels, and two thumbnail routes.
+ * a base URL, an image name, and an array of z levels
  */
 function getAvailableImages() {
     return availableImages;
@@ -128,6 +130,6 @@ module.exports = function(dir) {
     }
     dataDir = dir;
     checkForDataUpdates();
-    setInterval(checkForDataUpdates, 10000);
+    setInterval(checkForDataUpdates, 10000); // every 10s
     return getAvailableImages;
 }
