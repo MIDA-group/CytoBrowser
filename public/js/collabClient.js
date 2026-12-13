@@ -396,7 +396,6 @@ const collabClient = (function(){
             setTimeout(disconnect(),100); //let the swap message be sent
         }
         _ongoingDestruction = _ongoingDestruction.then(() => {
-            console.log('destructed');
             const wsProtocol = (window.location.protocol === 'https:')?'wss://':'ws://';
             const imageName = tmapp.getImageName();
             const address = `${window.location.host}${window.location.dirname}/collaboration/` +
