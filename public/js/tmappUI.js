@@ -824,7 +824,7 @@ const tmappUI = (function(){
      */
     function updateImageBrowser(images, baseUrl) {
         const container = $("#available_images");
-        htmlHelper.buildImageBrowser(container, images, baseUrl);
+        imageBrowser.buildImageBrowser(container, images, baseUrl);
     }
 
     /**
