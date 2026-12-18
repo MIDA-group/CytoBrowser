@@ -231,9 +231,13 @@ const tmappUI = (function(){
     }
 
     function _initToolSelectionButtons() {
-        $("#tool_marker").addClass("active");
-        layerHandler.setActiveAnnotationOverlay("marker");
-        annotationTool.setTool("marker");
+        $("#tool_none").addClass("active");
+        layerHandler.setActiveAnnotationOverlay(null);
+        annotationTool.setTool(null);
+        $("#tool_none").click(() => {
+            layerHandler.setActiveAnnotationOverlay(null);
+            annotationTool.setTool(null);
+        });
         $("#tool_marker").click(() => {
             layerHandler.setActiveAnnotationOverlay("marker");
             annotationTool.setTool("marker");
@@ -325,6 +329,11 @@ const tmappUI = (function(){
         $("#focus_prev").click(tmapp.decrementFocus);
     }
 
+    function _initImageStepButtonEvents() {
+        $("#next-image").click(tmapp.openNextImage);
+        $("#prev-image").click(tmapp.openPrevImage);
+    }
+
     function _initRefreshImagesButtonEvent() {
         $("#image_list_refresh").click(tmapp.refreshImageBrowser);
     }
@@ -381,7 +390,7 @@ const tmappUI = (function(){
             else {
                 $("#fps").text('');
             }
-        }); 
+        });
 
         $("#log_switch").prop('checked',false); // force it to false, since some browsers cache it incorrectly
         $("#log_switch").change(function(e) {
@@ -393,7 +402,17 @@ const tmappUI = (function(){
             else {
                 _setLogWidth("0");
             }
-        }); 
+        });
+
+        $("#sort_switch").prop('checked',true); // force it to true
+        $("#sort_switch").change(function(e) {
+            if (e.target.checked) {
+                tmapp.setSortMode({ numeric: true });
+            }
+            else {
+                tmapp.setSortMode({ numeric: false });
+            }
+        });
     }
 
 
@@ -415,17 +434,19 @@ const tmappUI = (function(){
         //1,2,... for class selection
         //z,x or ctrl up/down for focus up down
         $("#main_content").keydown(function(event){
+            const focused = document.activeElement;
             let caught=true; //Assume we use the key (setting to false in 'default')
             if (event.ctrlKey) {
                 switch (event.which) {
-                    case 38: //up-arrow     
+                    case 36: // home
+                        tmapp.moveToDefaultState();
+                        break;
+                    case 38: // up-arrow     
                         $("#focus_next").click();
                         break
-
                     case 40: // down-arrow
                         $("#focus_prev").click();
                         break
-
                     default:
                         caught = false;
                 }
@@ -433,8 +454,10 @@ const tmappUI = (function(){
                 if (caught) {
                     event.preventDefault();
                 }
+                focused?.focus();
                 return;
             }
+
             switch(event.which) {
                 case 27: // esc
                     if (annotationTool.isEditing()) {
@@ -462,10 +485,22 @@ const tmappUI = (function(){
                     else {
                         caught=false;
                     }
-                break;
+                    break;
+                case 33: // pgup
+                    tmapp.zoomBy(Math.sqrt(10));
+                    break;
+                case 34: // pgdn
+                    tmapp.zoomBy(Math.sqrt(0.1));
+                    break;
+                case 36: // home
+                    tmapp.goHome();
+                    break;
                 // QWER...
                 case 81: // q
                     $('#qr_toggle').click();
+                    break;
+                case 80: // p
+                    $('#prev-image').click();
                     break;
                 // ASDF...
                 case 70: // f
@@ -479,13 +514,31 @@ const tmappUI = (function(){
                     $("#focus_next").click();
                     break;
                 case 67: // c
-                    $("#tool_marker").click();
+                    if ($("#tool_marker").hasClass("active")) {
+                        $("#tool_none").click();
+                    }
+                    else {
+                        $("#tool_marker").click();
+                    }
                     break;
                 case 86: // v
-                    $("#tool_rect").click();
+                    if ($("#tool_rect").hasClass("active")) {
+                        $("#tool_none").click();
+                    }
+                    else {
+                        $("#tool_rect").click();
+                    }
                     break;
                 case 66: // b
-                    $("#tool_poly").click();
+                    if ($("#tool_poly").hasClass("active")) {
+                        $("#tool_none").click();
+                    }
+                    else {
+                        $("#tool_poly").click();
+                    }
+                    break;
+                case 78: // n
+                    $('#next-image').click();
                     break;
                 default:
                     caught=false; //Assume we miss the key
@@ -494,7 +547,7 @@ const tmappUI = (function(){
                     const chars = digits.map(digit => digit.charCodeAt());
                     chars.slice(0, classUtils.count()).forEach((char, index) => {
                         if (event.which === char || event.which === char+48) {
-                            $("#class_" + classUtils.getClassFromID(index).name).click();
+                            $("#class_" + classUtils.getClassFromID(index).name+" input[type=radio]").click();
                             caught=true; //We did take it
                         }
                     });
@@ -505,6 +558,7 @@ const tmappUI = (function(){
             else {
                 tmapp.keyDownHandler(event); //Send events on to OSD (also if not in focus)
             }
+            focused?.focus();
         });
     }
 
@@ -564,6 +618,7 @@ const tmappUI = (function(){
         _initAnnotationFiltering();
         _initQRButtonEvents();
         _initFocusButtonEvents();
+        _initImageStepButtonEvents();
         _initVisualizationSliders();
         _initKeyboardShortcuts();
         _initCollaborationMenu();

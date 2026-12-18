@@ -53,6 +53,7 @@ const tmapp = (function() {
 
     let _currentImage = null, //a focus stack
         _images, //list of images from image browser
+        _currentImageIdx, //index into _images
         _collab,
         _viewer, //the OSD-viewer
         _currState = { ..._defaultState },
@@ -65,7 +66,8 @@ const tmapp = (function() {
         _disabledControls=false, //showing controls and navigator
         _availableZLevels, //how is this different from _currentImage.zLevels?
         _mouseHandler,
-        _currentMouseUpdateFun=null;
+        _currentMouseUpdateFun=null,
+        _sortMode={ numeric: true }; //natural order (false => alphabetic order)
 
 
     //z = index-ofs
@@ -112,6 +114,18 @@ const tmapp = (function() {
         _updateBrightnessContrast();
     }
 
+    function setSortMode(m) {
+        _sortMode = m;
+        _sortImages(_images)
+        tmappUI.clearImageBrowser();
+        tmappUI.updateImageBrowser(_images);
+    }
+    function _sortImages(images) {
+        if (_sortMode) {
+            images.sort( (a, b) => new Intl.Collator("und", _sortMode).compare(a.name, b.name)); //numeric sort of name, no language
+        }
+    }
+
     /**
      * Apply _currState brightness/contrast to current viewer
      */
@@ -130,12 +144,19 @@ const tmapp = (function() {
         _viewer.world.draw();
     }
 
+    function _currZoom() {
+        return Math.round(_viewer.viewport.getZoom(true)*1000)/1000;
+    }
+    function _targetZoom() {
+        return _viewer.viewport.getZoom(false);
+    }
+
     function _updateZoom(init = false) {
         if (!_viewer) {
             throw new Error("Tried to update zoom of nonexistent viewer.");
         }
-        const currZoom = Math.round(_viewer.viewport.getZoom(true)*1000)/1000;
-        const targetZoom = _viewer.viewport.getZoom(false);
+        const currZoom = _currZoom();
+        const targetZoom = _targetZoom();
         if (!init && _currState.zoom === currZoom && _currState.targetZoom === targetZoom) return;
 
         if (targetZoom < _viewer.viewport.getMinZoom()) {
@@ -154,6 +175,7 @@ const tmapp = (function() {
 
         _updateCollabPosition();
         _updateURLParams();
+        htmlHelper.updateZoomSlider(_viewer,currZoom);
         //console.log('zoom update',zoom)
     }
 
@@ -361,6 +383,7 @@ const tmapp = (function() {
         function moveHandler(event) {
             mouse_pos = event.position;
             updateMousePos();
+            _viewer.setControlsEnabled(true);
             _currentMouseUpdateFun = updateMousePos;
         }
 
@@ -424,10 +447,9 @@ const tmapp = (function() {
             moveHandler(event);
         });
 
-        // Set canvas focus when mouse enters canvas
-        viewer.container.addEventListener('pointerenter', event => {
-            viewer.canvas.focus();
-        });
+        // Set canvas focus when mouse enters canvas, using global "Focus follows mouse" event handler in index.html
+        viewer.canvas.setAttribute("data-hover-focus", "");
+        viewer.canvas.setAttribute("id", viewer.id+"_canvas"); // had nothing set, this helps our debugging
 
         // Add hook to scroll without zooming
         // Rate limit most scroll actions, to make them more usable with e.g. a touchpad
@@ -483,6 +505,40 @@ const tmapp = (function() {
         // When leaving full-page mode, update counts
         viewer.addHandler("full-page", (event) => !event.fullPage && annotationHandler && annotationHandler.updateAnnotationCounts());
 
+
+        // Enable intercepting OSD keys
+        viewer.addHandler('canvas-key', function(event) {
+            const e = event.originalEvent;
+            if (e.code === 'KeyF') { //The annotation layer does not support Flip
+                event.preventDefaultAction = true;
+            }
+            const size = viewer.viewport.getContainerSize();
+            const diagonal = Math.hypot(size.x, size.y);
+            if (e.shiftKey) {
+                viewer.pixelsPerArrowPress = diagonal*0.08; 
+
+                if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    event.preventDefaultAction = true;
+                    const clone = new KeyboardEvent('keydown', {
+                        key: e.key,
+                        code: e.code,
+                        bubbles: true,
+                        cancelable: true,
+                        shiftKey: false, // Strip the shift state
+                        ctrlKey: e.ctrlKey,
+                        altKey: e.altKey,
+                        metaKey: e.metaKey
+                    });
+                    viewer.canvas.dispatchEvent(clone);
+                }
+            }
+            else {
+                if (e.isTrusted) { // Not our clone
+                    viewer.pixelsPerArrowPress = diagonal*0.04; //old default was 40 pixels
+                }
+            }
+        });
+
         // When we're done loading
         viewer.addHandler("open", function (event) {
             _currentImage=image;
@@ -525,6 +581,10 @@ const tmapp = (function() {
             }
             setNavSize();
             viewer.addHandler("after-resize", setNavSize);
+
+            htmlHelper.buildFocusSlider(_viewer, image.zLevels);
+            htmlHelper.buildZoomSlider(_viewer);
+
 
             tmappUI.clearImageError();
             callback && callback();
@@ -576,8 +636,6 @@ const tmapp = (function() {
         _openImages(imageStack); //sets _availableZLevels     
         _addHandlers(_viewer, image, callback);
         
-        htmlHelper.buildFocusSlider(_viewer, image.zLevels);
-
         //Create a wrapper in which we place all overlays, s.t. we can switch with zIndex but still get Navigator and On-screen menu
         const overlayDiv = document.createElement('div');
         overlayDiv.id = 'overlay_div';
@@ -607,9 +665,8 @@ const tmapp = (function() {
         markerOverlay.ready.then(() => {
             const markerLayer = new MarkerLayer("marker", markerOverlay);
             layerHandler.addLayer(markerLayer);
+            layerHandler.setActiveAnnotationOverlay(null);
         });
-
-
 
 
         //PIXI.Ticker.shared.add(() => fps.frame());
@@ -701,6 +758,7 @@ function _fetchImages(callback) {
 
             const missingDataDir = response.missingDataDir;
             const images = response.images || [];
+            _sortImages(images);
 
             tmappUI.updateImageBrowser(images);
             _images = images;
@@ -770,7 +828,8 @@ function _fetchImages(callback) {
             callback && callback();
         }
         else {
-            const image = _images.find(image => image.name === imageName);
+            _currentImageIdx = _images.findIndex(image => image.name === imageName);
+            const image = _images[_currentImageIdx];
             if (!image) {
                 tmappUI.displayImageError("badimage");
                 throw new Error(`Failed to open image ${imageName}.`);
@@ -780,6 +839,28 @@ function _fetchImages(callback) {
             _updateURLParams();
             _initOSD(image, callback); //setting _currentImage when done
         }
+    }
+
+    // Todo, allow escape back to previous state
+    function openImageAndCollab(imageName) {
+        openImage(imageName,() => {
+            collabPicker.open(imageName, true); //forceChoice
+            tmapp.moveToDefaultState();
+        });
+    }
+
+    function openNextImage() {
+        if (_currentImageIdx < _images.length-1) {
+            _currentImageIdx++;
+        }
+        openImageAndCollab(_images[_currentImageIdx].name);
+    }
+
+    function openPrevImage() {
+        if (_currentImageIdx > 0) {
+            _currentImageIdx--;
+        }
+        openImageAndCollab(_images[_currentImageIdx].name);
     }
 
     /**
@@ -794,6 +875,8 @@ function _fetchImages(callback) {
      * @param {number} state.zoom The zoom in the viewport.
      */
     function moveTo(state, immediately=false) {
+        //console.log('moveTo: ',state);
+        
         if (!state || state===_currState) {
             return; //nothing to do
         }
@@ -808,6 +891,14 @@ function _fetchImages(callback) {
             const max = _viewer.viewport.getMaxZoom();
             const boundZoom = capValue(zoom, min, max);
             _viewer.viewport.zoomTo(boundZoom, immediately);
+            
+            const homeZ = _viewer.viewport.getHomeZoom();
+            if (zoom <= homeZ) {
+                _viewer.viewport.goHome();
+            }
+            else {
+                _viewer.viewport.applyConstraints();
+            }
         }
         if (x !== undefined && y !== undefined) {
             const imageBounds = _viewer.world.getItemAt(0).getBounds();
@@ -837,11 +928,19 @@ function _fetchImages(callback) {
         }
     }
 
+    function zoomBy(factor) {
+        moveTo({zoom: _targetZoom()*factor});
+    }
+
+    function goHome() {
+        _viewer.viewport.goHome();
+    }
+
     function moveToDefaultState() {
         moveTo(_defaultState);
         _viewer.viewport.goHome();
     }
-
+  
     function _defaultZoom(annotation) {
         const img_diag = _viewer.world.getItemAt(0).getContentSize().distanceTo(new OpenSeadragon.Point());
         return Math.pow(0.5*img_diag/(600+annotation.diameter),0.9);
@@ -905,7 +1004,7 @@ function _fetchImages(callback) {
      */
     function setCollab(id) {
         _collab = id;
-        tmappUI.setCollabID(id, _currentImage.name);
+        tmappUI.setCollabID(id, _currentImage?.name);
         _updateURLParams();
     }  
     function getCollab() {
@@ -1103,6 +1202,7 @@ function _fetchImages(callback) {
 
             const missingDataDir = response.missingDataDir;
             const images = response.images || [];
+            _sortImages(images);
 
             _images = images;
             tmappUI.clearImageBrowser();
@@ -1118,10 +1218,15 @@ function _fetchImages(callback) {
     return {
         init,
         openImage,
+        openImageAndCollab,
+        openNextImage,
+        openPrevImage,
 
         moveTo,
         moveToDefaultState,
         moveToAnnotation,
+        zoomBy,
+        goHome,
         
         makeURL,
         parseURL,
@@ -1142,6 +1247,8 @@ function _fetchImages(callback) {
         setContrast,
         changeBrightness,
         changeContrast,
+
+        setSortMode,
 
         getImageName,
         updateCollabStatus,
