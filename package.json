@@ -35,7 +35,7 @@
   "homepage": "https://github.com/MIDA-group/CytoBrowser#readme",
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7",
-    "bootstrap": "^4.6.2",
+    "bootstrap": "^5.3.9",
     "express": "^5.3.0",
     "express-ws": "^5.0.2",
     "fast-xml-parser": "^5.12.1",
